@@ -1,0 +1,10 @@
+#ifndef ITEM_SELECTION_STRATEGY_H
+#define ITEM_SELECTION_STRATEGY_H
+
+enum class ItemSelectionStrategy {
+    SEQUENTIAL,
+    RANDOM,
+    PRIORITIZED
+};
+
+#endif // ITEM_SELECTION_STRATEGY_H
