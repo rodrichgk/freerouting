@@ -24,6 +24,7 @@ public:
     double get_maximum_trace_length() const;
     int layer_count() const;
     bool is_active_routing_layer(int p_layer) const;
+    void set_trace_half_width(int p_layer, int p_value);
 
 private:
     std::string name_;

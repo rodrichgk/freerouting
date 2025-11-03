@@ -5,15 +5,91 @@
 #include "board/Trace.h"
 #include "board/Via.h"
 #include "board/ConductionArea.h"
+#include "board/PolylineTrace.h"
+#include "designforms/specctra/Net.h"
+#include "designforms/specctra/Rule.h"
+#include "designforms/specctra/Layer.h"
+#include "designforms/specctra/PolygonPath.h"
+#include "designforms/specctra/PolylinePath.h"
+#include "designforms/specctra/Polygon.h"
+#include "geometry/planar/Polyline.h"
+#include "geometry/planar/Area.h"
+#include "geometry/planar/Polygon.h"
 
 namespace ds {
 namespace specctra {
 
 Wiring::Wiring() : ScopeKeyword("wiring") {}
 
+#include "designforms/specctra/ReadScopeParameter.h"
+#include "designforms/specctra/SpecctraReader.h"
+
 bool Wiring::read_scope(ReadScopeParameter& p_par) {
-    // Dummy implementation
-    return false;
+    while (p_par.reader->check_opening_parenthesis()) {
+        p_par.reader->expect_opening_parenthesis();
+        std::string keyword = p_par.reader->read_token();
+        // For now, skip all sub-scopes like 'wire', 'via', and 'shape'
+        p_par.reader->skip_scope();
+            p_par.reader->read_token(); // extend
+            p_par.reader->read_token(); // shape
+            p_par.reader->expect_closing_parenthesis();
+            p_par.reader->expect_opening_parenthesis();
+            p_par.reader->read_token(); // path
+            p_par.reader->expect_opening_parenthesis();
+            p_par.reader->read_token(); // type
+            p_par.reader->read_token(); // width
+            p_par.reader->read_token(); // layer
+            p_par.reader->expect_closing_parenthesis();
+            p_par.reader->expect_opening_parenthesis();
+            p_par.reader->read_token(); // points
+            while (p_par.reader->check_opening_parenthesis()) {
+                p_par.reader->expect_opening_parenthesis();
+                p_par.reader->read_token(); // point
+                p_par.reader->read_token(); // x
+                p_par.reader->read_token(); // y
+                p_par.reader->expect_closing_parenthesis();
+            }
+            p_par.reader->expect_closing_parenthesis();
+            p_par.reader->expect_closing_parenthesis();
+            p_par.reader->expect_closing_parenthesis();
+        } else if (keyword == "via") {
+            p_par.reader->expect_opening_parenthesis();
+            p_par.reader->read_token(); // via
+            p_par.reader->read_token(); // padstack
+            p_par.reader->read_token(); // x
+            p_par.reader->read_token(); // y
+            p_par.reader->expect_closing_parenthesis();
+            p_par.reader->expect_closing_parenthesis();
+        } else if (keyword == "shape") {
+            p_par.reader->expect_opening_parenthesis();
+            p_par.reader->read_token(); // shape
+            p_par.reader->read_token(); // layer
+            p_par.reader->read_token(); // width
+            p_par.reader->read_token(); // cap_style
+            p_par.reader->read_token(); // extend
+            p_par.reader->read_token(); // shape
+            p_par.reader->expect_closing_parenthesis();
+            p_par.reader->expect_opening_parenthesis();
+            p_par.reader->read_token(); // polygon
+            p_par.reader->expect_opening_parenthesis();
+            p_par.reader->read_token(); // points
+            while (p_par.reader->check_opening_parenthesis()) {
+                p_par.reader->expect_opening_parenthesis();
+                p_par.reader->read_token(); // point
+                p_par.reader->read_token(); // x
+                p_par.reader->read_token(); // y
+                p_par.reader->expect_closing_parenthesis();
+            }
+            p_par.reader->expect_closing_parenthesis();
+            p_par.reader->expect_closing_parenthesis();
+            p_par.reader->expect_closing_parenthesis();
+        } else {
+            p_par.reader->skip_scope();
+        }
+        p_par.reader->expect_closing_parenthesis();
+    }
+    p_par.reader->expect_closing_parenthesis();
+    return true;
 }
 
 void Wiring::write_scope(const WriteScopeParameter& p_par) {
@@ -98,12 +174,8 @@ void Wiring::write_wire_scope(const WriteScopeParameter& p_par, const Trace* p_w
             coors.push_back(dsn_a[1]);
             coors.push_back(dsn_b[0]);
             coors.push_back(dsn_b[1]);
-        for (const auto& corner : corner_arr) {
-            auto dsn_coor = p_par.coordinate_transform->board_to_dsn(corner.to_float());
-            coors.push_back(dsn_coor[0]);
-            coors.push_back(dsn_coor[1]);
         }
-        ds::specctra::PolygonPath curr_path(&curr_layer, wire_width, coors);
+        ds::specctra::PolylinePath curr_path(&curr_layer, wire_width, coors);
         curr_path.write_scope(*p_par.file, *p_par.identifier_type);
     }
 
@@ -149,17 +221,39 @@ void Wiring::write_conduction_area_scope(const WriteScopeParameter& p_par, const
     const auto& holes = curr_area->get_holes();
 
     p_par.file->start_scope();
-    p_par.file->write("wire ");
-    auto dsn_shape = p_par.coordinate_transform->board_to_dsn(*boundary_shape, &conduction_layer);
-    if (dsn_shape) {
-        dsn_shape->write_scope(*p_par.file, *p_par.identifier_type);
+    p_par.file->write("shape");
+
+    const auto* polygon_shape = dynamic_cast<const app::freerouting::geometry::planar::Polygon*>(boundary_shape);
+    if (!polygon_shape) return;
+
+    auto corners = polygon_shape->corner_array();
+    std::vector<double> coors;
+    coors.reserve(corners.size() * 2);
+    for (const auto& corner : corners) {
+        auto dsn_coor = p_par.coordinate_transform->board_to_dsn(corner->to_float());
+        coors.push_back(dsn_coor[0]);
+        coors.push_back(dsn_coor[1]);
     }
 
-    for (const auto& hole : holes) {
-        auto dsn_hole = p_par.coordinate_transform->board_to_dsn(*hole, &conduction_layer);
-        if (dsn_hole) {
-            dsn_hole->write_hole_scope(*p_par.file, *p_par.identifier_type);
+    ds::specctra::Polygon dsn_polygon(&conduction_layer, coors);
+    dsn_polygon.write_scope(*p_par.file, *p_par.identifier_type);
+
+    for (const auto& hole_shape : holes) {
+        const auto* hole_polygon = dynamic_cast<const app::freerouting::geometry::planar::Polygon*>(hole_shape);
+        if (!hole_polygon) continue;
+
+        p_par.file->new_line();
+        p_par.file->start_scope();
+        p_par.file->write("hole");
+        auto hole_corners = hole_polygon->corner_array();
+        for (const auto& corner : hole_corners) {
+            auto dsn_coor = p_par.coordinate_transform->board_to_dsn(corner->to_float());
+            p_par.file->write(" ");
+            p_par.file->write(std::to_string(dsn_coor[0]));
+            p_par.file->write(" ");
+            p_par.file->write(std::to_string(dsn_coor[1]));
         }
+        p_par.file->end_scope();
     }
 
     write_net(net, *p_par.file, *p_par.identifier_type);

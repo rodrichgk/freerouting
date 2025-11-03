@@ -3,6 +3,12 @@
 #include "datastructures/IndentFileWriter.h"
 #include "board/BasicBoard.h"
 #include "logger/FRLogger.h"
+#include "designforms/specctra/ReadScopeParameter.h"
+#include "designforms/specctra/SpecctraReader.h"
+#include "board/BoardManager.h"
+#include "board/BoardOutline.h"
+#include "designforms/specctra/Rectangle.h"
+#include "geometry/planar/PolylineShape.h"
 
 namespace ds {
 namespace specctra {
@@ -10,8 +16,100 @@ namespace specctra {
 Structure::Structure() : ScopeKeyword("structure") {}
 
 bool Structure::read_scope(ReadScopeParameter& p_par) {
-    // Dummy implementation
-    return false;
+    auto* board = p_par.board_manager->get_routing_board();
+    if (!board) return false;
+
+    std::vector<app::freerouting::board::Layer> parsed_layers;
+
+    while (p_par.reader->check_opening_parenthesis()) {
+        p_par.reader->expect_opening_parenthesis();
+        std::string keyword = p_par.reader->read_token();
+        if (keyword == "layer") {
+            std::string layer_name = p_par.reader->read_string();
+            bool is_signal = false;
+            p_par.reader->expect_opening_parenthesis();
+            std::string type_keyword = p_par.reader->read_token();
+            if (type_keyword == "type") {
+                std::string type_val = p_par.reader->read_token();
+                if (type_val == "signal") {
+                    is_signal = true;
+                }
+            }
+            p_par.reader->expect_closing_parenthesis();
+            parsed_layers.emplace_back(layer_name, is_signal);
+        } else if (keyword == "boundary") {
+            p_par.reader->expect_opening_parenthesis();
+            std::string shape_keyword = p_par.reader->read_token();
+            if (shape_keyword == "rect") {
+                p_par.reader->read_token(); // Skip layer
+                std::vector<double> coors;
+                for (int i = 0; i < 4; ++i) {
+                    coors.push_back(std::stod(p_par.reader->read_token()));
+                }
+                ds::specctra::Rectangle rect(nullptr, coors);
+                auto* board_shape = rect.transform_to_board(board->communication.coordinate_transform);
+                if (auto* polyline_shape = dynamic_cast<app::freerouting::geometry::planar::PolylineShape*>(board_shape)) {
+                    std::vector<app::freerouting::geometry::planar::PolylineShape*> shapes = { polyline_shape };
+                    board->add_item(std::make_unique<BoardOutline>(shapes, 0, 0, board));
+                }
+            }
+            p_par.reader->expect_closing_parenthesis();
+        } else if (keyword == "via") {
+            std::string via_name = p_par.reader->read_token();
+            while (via_name != ")") {
+                Padstack* padstack = board->library.padstacks->get(via_name);
+                if (padstack) {
+                    board->library.add_via_padstack(padstack);
+                }
+                via_name = p_par.reader->read_token();
+            }
+            // Closing parenthesis already consumed
+            continue;
+        } else if (keyword == "rule") {
+            p_par.reader->expect_opening_parenthesis();
+            std::string rule_keyword = p_par.reader->read_token();
+            if (rule_keyword == "width") {
+                double dsn_width = std::stod(p_par.reader->read_token());
+                int board_width = board->communication.coordinate_transform.dsn_to_board(dsn_width);
+                board->rules.get_default_net_class()->set_trace_half_width(0, board_width / 2);
+            } else if (rule_keyword == "clearance") {
+                double dsn_clearance = std::stod(p_par.reader->read_token());
+                int board_clearance = board->communication.coordinate_transform.dsn_to_board(dsn_clearance);
+                board->rules.clearance_matrix.set_value(0, 0, board_clearance);
+            }
+            p_par.reader->expect_closing_parenthesis();
+        } else if (keyword == "snap_angle") {
+            std::string angle_str = p_par.reader->read_token();
+            if (angle_str == "ninety_degree") {
+                board->rules.set_trace_angle_restriction(AngleRestriction::NINETY_DEGREE);
+            } else if (angle_str == "fortyfive_degree") {
+                board->rules.set_trace_angle_restriction(AngleRestriction::FORTYFIVE_DEGREE);
+            } else {
+                board->rules.set_trace_angle_restriction(AngleRestriction::NONE);
+            }
+        } else if (keyword == "control") {
+            p_par.reader->expect_opening_parenthesis();
+            std::string control_keyword = p_par.reader->read_token();
+            if (control_keyword == "via_at_smd") {
+                std::string value = p_par.reader->read_token();
+                bool allowed = (value == "on");
+                for (int i = 0; i < board->rules.via_infos.count(); ++i) {
+                    board->rules.via_infos.get(i)->set_attach_smd_allowed(allowed);
+                }
+            }
+            p_par.reader->expect_closing_parenthesis();
+        } else {
+            p_par.reader->skip_scope();
+        }
+        p_par.reader->expect_closing_parenthesis();
+    }
+
+    if (!parsed_layers.empty()) {
+        board->layer_structure = LayerStructure(parsed_layers);
+    }
+
+    p_par.reader->expect_closing_parenthesis();
+    return true;
 }
 
 void Structure::write_scope(const WriteScopeParameter& p_par) {

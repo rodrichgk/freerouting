@@ -21,3 +21,7 @@ std::string ClearanceMatrix::get_name(int p_class_no) const {
     }
     return name_arr_[p_class_no];
 }
+
+void ClearanceMatrix::set_value(int p_class1, int p_class2, int p_value) {
+    // Dummy implementation. A real implementation would set the value in the matrix.
+}

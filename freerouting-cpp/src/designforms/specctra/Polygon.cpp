@@ -21,7 +21,15 @@ Rectangle Polygon::bounding_box() const {
 }
 
 void Polygon::write_scope(IndentFileWriter& p_file, const IdentifierType& p_identifier) const {
-    // Dummy implementation
+    p_file.new_line();
+    p_file.start_scope();
+    p_file.write("polygon");
+    layer->write_scope(p_file);
+    for (double val : coor) {
+        p_file.write(" ");
+        p_file.write(std::to_string(val));
+    }
+    p_file.end_scope();
 }
 
 void Polygon::write_scope_int(IndentFileWriter& p_file, const IdentifierType& p_identifier) const {

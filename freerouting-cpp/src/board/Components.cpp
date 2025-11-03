@@ -28,3 +28,9 @@ bool Components::get_flip_style_rotate_first() const {
 void Components::set_flip_style_rotate_first(bool p_value) {
     flip_style_rotate_first_ = p_value;
 }
+
+void Components::add(std::unique_ptr<Component> p_component) {
+    if (p_component) {
+        component_arr.push_back(std::move(p_component));
+    }
+}

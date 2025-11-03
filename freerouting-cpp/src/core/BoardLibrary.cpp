@@ -4,10 +4,16 @@
 #include "core/LogicalParts.h"
 #include "core/Padstack.h"
 
-BoardLibrary::BoardLibrary() : padstacks(nullptr), packages(nullptr), logical_parts(new LogicalParts()) {}
+BoardLibrary::BoardLibrary() = default;
 
 BoardLibrary::BoardLibrary(Padstacks* p_padstacks, Packages* p_packages)
     : padstacks(p_padstacks), packages(p_packages), logical_parts(new LogicalParts()) {}
+
+void BoardLibrary::add_via_padstack(Padstack* p_padstack) {
+    if (p_padstack) {
+        via_padstacks.push_back(p_padstack);
+    }
+}
 
 int BoardLibrary::via_padstack_count() const {
     return via_padstacks.size();

@@ -10,10 +10,8 @@ namespace specctra {
 
 Network::Network() : ScopeKeyword("network") {}
 
-bool Network::read_scope(ReadScopeParameter& p_par) {
-    // Dummy implementation
-    return false;
-}
+#include "designforms/specctra/ReadScopeParameter.h"
+#include "designforms/specctra/SpecctraReader.h"
 
 void Network::write_scope(const WriteScopeParameter& p_par) {
     p_par.file->start_scope();

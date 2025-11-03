@@ -25,6 +25,8 @@ public:
 private:
     const LayerStructure& layer_structure_;
     AngleRestriction trace_angle_restriction_;
+    AngleRestriction get_trace_angle_restriction() const;
+    void set_trace_angle_restriction(AngleRestriction p_value);
 };
 
 #endif // BOARD_RULES_H

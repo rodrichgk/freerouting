@@ -30,3 +30,9 @@ int Nets::max_net_no() const {
 const std::vector<Net*>& Nets::get_nets() const {
     return net_arr_;
 }
+
+Net* Nets::add(const std::string& p_name, int p_subnet_no, bool p_is_plane_net) {
+    auto* new_net = new Net(p_name, p_subnet_no, net_arr_.size() + 1, this, p_is_plane_net);
+    net_arr_.push_back(new_net);
+    return new_net;
+}

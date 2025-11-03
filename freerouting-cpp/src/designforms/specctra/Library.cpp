@@ -11,9 +11,26 @@ namespace specctra {
 
 Library::Library() : ScopeKeyword("library") {}
 
+#include "designforms/specctra/ReadScopeParameter.h"
+#include "designforms/specctra/SpecctraReader.h"
+
+#include "board/BoardManager.h"
+#include "board/BasicBoard.h"
+#include "core/Padstacks.h"
+#include "designforms/specctra/Shape.h"
+#include "designforms/specctra/Circle.h"
+#include "boardgraphics/CoordinateTransform.h"
+
 bool Library::read_scope(ReadScopeParameter& p_par) {
-    // Dummy implementation
-    return false;
+    while (p_par.reader->check_opening_parenthesis()) {
+        p_par.reader->expect_opening_parenthesis();
+        std::string keyword = p_par.reader->read_token();
+        // For now, skip all sub-scopes like 'image' and 'padstack'
+        p_par.reader->skip_scope();
+        p_par.reader->expect_closing_parenthesis();
+    }
+    p_par.reader->expect_closing_parenthesis();
+    return true;
 }
 
 void Library::write_scope(const WriteScopeParameter& p_par) {

@@ -9,9 +9,46 @@ namespace specctra {
 
 PartLibrary::PartLibrary() : ScopeKeyword("part_library") {}
 
+#include "designforms/specctra/ReadScopeParameter.h"
+#include "designforms/specctra/SpecctraReader.h"
+
+#include "board/BoardManager.h"
+#include "board/BasicBoard.h"
+#include "core/LogicalParts.h"
+
 bool PartLibrary::read_scope(ReadScopeParameter& p_par) {
-    // Dummy implementation
-    return false;
+    auto* board = p_par.board_manager->get_routing_board();
+    if (!board) return false;
+
+    while (p_par.reader->check_opening_parenthesis()) {
+        p_par.reader->expect_opening_parenthesis();
+        std::string keyword = p_par.reader->read_token();
+        if (keyword == "logical_part") {
+            std::string part_name = p_par.reader->read_string();
+            std::vector<app::freerouting::core::LogicalPart::PartPin> pins;
+            while (p_par.reader->check_opening_parenthesis()) {
+                p_par.reader->expect_opening_parenthesis();
+                std::string pin_keyword = p_par.reader->read_token();
+                if (pin_keyword == "pin") {
+                    app::freerouting::core::LogicalPart::PartPin pin;
+                    pin.pin_name = p_par.reader->read_string();
+                    p_par.reader->read_token(); // Skip the 0
+                    pin.gate_name = p_par.reader->read_string();
+                    pin.gate_swap_code = std::stoi(p_par.reader->read_token());
+                    pin.gate_pin_name = p_par.reader->read_string();
+                    pin.gate_pin_swap_code = std::stoi(p_par.reader->read_token());
+                    pins.push_back(pin);
+                }
+                p_par.reader->expect_closing_parenthesis();
+            }
+            board->library.logical_parts->add(part_name, pins);
+        } else {
+            p_par.reader->skip_scope();
+        }
+        p_par.reader->expect_closing_parenthesis();
+    }
+    p_par.reader->expect_closing_parenthesis();
+    return true;
 }
 
 void PartLibrary::write_scope(const WriteScopeParameter& p_par) {

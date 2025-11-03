@@ -22,6 +22,7 @@ public:
     int via_padstack_count() const;
     Padstack* get_via_padstack(int p_no) const;
     Padstack* get_via_padstack(const std::string& p_name) const;
+    void add_via_padstack(Padstack* p_padstack);
 
 private:
     std::vector<Padstack*> via_padstacks;

@@ -18,6 +18,7 @@ public:
     BasicBoard* get_board() const;
     int max_net_no() const;
     const std::vector<Net*>& get_nets() const;
+    Net* add(const std::string& p_name, int p_subnet_no, bool p_is_plane_net);
 
 private:
     std::vector<Net*> net_arr_;

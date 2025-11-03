@@ -13,10 +13,11 @@ AngleRestriction BoardRules::get_trace_angle_restriction() const {
     return trace_angle_restriction_;
 }
 
+void BoardRules::set_trace_angle_restriction(AngleRestriction p_value) {
+    trace_angle_restriction_ = p_value;
+}
+
 NetClass* BoardRules::get_default_net_class() const {
     return net_classes.get(0);
 }
 
-void BoardRules::set_trace_angle_restriction(AngleRestriction p_angle_restriction) {
-    trace_angle_restriction_ = p_angle_restriction;
-}

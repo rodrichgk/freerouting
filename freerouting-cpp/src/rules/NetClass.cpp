@@ -29,3 +29,9 @@ int NetClass::get_trace_half_width(int p_layer) const {
     }
     return trace_half_width_arr_[p_layer];
 }
+
+void NetClass::set_trace_half_width(int p_layer, int p_value) {
+    if (p_layer >= 0 && p_layer < trace_half_width_arr_.size()) {
+        trace_half_width_arr_[p_layer] = p_value;
+    }
+}

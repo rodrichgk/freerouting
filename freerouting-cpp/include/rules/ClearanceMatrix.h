@@ -14,6 +14,7 @@ public:
     int get_value(int p_i, int p_j, int p_layer, bool p_add_safety_margin) const;
     int get_class_count() const;
     std::string get_name(int p_class_no) const;
+    void set_value(int p_class1, int p_class2, int p_value);
 
 private:
     class Row;

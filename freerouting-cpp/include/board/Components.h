@@ -17,6 +17,7 @@ public:
     void set_flip_style_rotate_first(bool p_value);
 
     const std::vector<std::unique_ptr<Component>>& get_components() const { return component_arr; }
+    void add(std::unique_ptr<Component> p_component);
 
 private:
     std::vector<std::unique_ptr<Component>> component_arr;
