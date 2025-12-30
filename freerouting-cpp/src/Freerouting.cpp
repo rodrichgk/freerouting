@@ -157,7 +157,21 @@ void Freerouting::initialize_cli() {
 }
 
 void Freerouting::initialize_gui() {
-    std::cout << "GUI mode initialized." << std::endl;
+    std::cout << "Initializing GUI mode..." << std::endl;
+    
+#ifdef FREEROUTING_GUI_ENABLED
+    #include "gui/MainApplication.h"
+    if (MainApplication::initialize_gui(global_settings)) {
+        global_settings.gui_settings.is_running = true;
+        std::cout << "GUI successfully started." << std::endl;
+    } else {
+        std::cerr << "Failed to initialize GUI." << std::endl;
+        global_settings.gui_settings.is_enabled = false;
+    }
+#else
+    std::cerr << "GUI support not compiled. Please build with Qt6 support." << std::endl;
+    global_settings.gui_settings.is_enabled = false;
+#endif
 }
 
 void Freerouting::initialize_api() {

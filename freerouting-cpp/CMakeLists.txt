@@ -1,10 +1,15 @@
-cmake_minimum_required(VERSION 3.10)
+cmake_minimum_required(VERSION 3.16)
 
 project(freerouting-cpp VERSION 1.0.0)
 
 # Set C++ standard
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+# Set Qt to use automatically generate MOC, UIC, and RCC files
+set(CMAKE_AUTOMOC ON)
+set(CMAKE_AUTORCC ON)
+set(CMAKE_AUTOUIC ON)
 
 set(FREEROUTING_SOURCES
     src/main.cpp
@@ -138,6 +143,19 @@ set(FREEROUTING_SOURCES
     src/management/VersionChecker.cpp
     src/designforms/specctra/Keyword.cpp
     src/designforms/specctra/ScopeKeyword.cpp
+    src/gui/MainApplication.cpp
+    src/gui/BoardFrame.cpp
+    src/gui/BoardPanel.cpp
+    src/gui/BoardMenuBar.cpp
+    src/gui/BoardMenuFile.cpp
+    src/gui/BoardMenuDisplay.cpp
+    src/gui/BoardMenuHelp.cpp
+    src/gui/BoardMenuInfo.cpp
+    src/gui/BoardMenuOther.cpp
+    src/gui/BoardMenuParameter.cpp
+    src/gui/BoardMenuRules.cpp
+    src/gui/BoardPanelStatus.cpp
+    src/gui/BoardToolbar.cpp
 )
 
 add_executable(freerouting-cpp ${FREEROUTING_SOURCES})
@@ -157,9 +175,21 @@ FetchContent_Declare(
 
 FetchContent_MakeAvailable(json)
 
+# Find Qt6 packages
+find_package(Qt6 COMPONENTS Core Gui Widgets OpenGLWidgets QUIET)
+
+if(Qt6_FOUND)
+    message(STATUS "Qt6 found, building with GUI support")
+    target_compile_definitions(freerouting-cpp PRIVATE FREEROUTING_GUI_ENABLED)
+    set(QT_LIBS Qt6::Core Qt6::Gui Qt6::Widgets Qt6::OpenGLWidgets)
+else()
+    message(WARNING "Qt6 not found, building without GUI support")
+    set(QT_LIBS "")
+endif()
+
 # Link libraries
 find_package(ZLIB REQUIRED)
-target_link_libraries(freerouting-cpp PRIVATE json ZLIB::ZLIB)
+target_link_libraries(freerouting-cpp PRIVATE json ZLIB::ZLIB ${QT_LIBS})
 
 
 
